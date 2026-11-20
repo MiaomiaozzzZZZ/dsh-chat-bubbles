@@ -1,41 +1,68 @@
 # dsh-chat-bubbles
 
-#### 介绍
-给 DeepSeek Harness 的用户消息加气泡小角与右侧头像，头像对齐气泡第一行中线，兼容 dsh-chat-avatar。
-Speech-bubble tail and a right-side avatar for DSH user messages, centered on the bubble's first text line.
+Chat avatars and speech-bubble tails for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) — your messages get a bubble with a little tail and your picture on the right, like QQ or WeChat.
 
+[中文说明](docs/README.zh.md)
 
+- **First-line alignment** — the avatar is vertically centered on the bubble's *first text line* (`padding-top + 0.5lh`), so one-line, multi-line and image messages all line up;
+- **Tail is computed, not measured** — the tail and the avatar share that center line, so they never drift apart;
+- **Companion-aware** — when [`dsh-chat-avatar`](https://github.com/Rabbit-bot-No-002/dsh-chat-avatar) is installed, its picture, size and circle/square shape are reused, and its old in-row avatar is hidden;
+- **Tail only when alone** — without an avatar plugin it still draws a clean tail, no empty frames;
+- **AI replies untouched** — only your own messages (and steering messages) are decorated;
+- **Instant picture refresh** — the picture is fetched with `no-store` and shown through a `blob:` URL, so a new avatar appears as soon as you come back to the window;
+- **Clean unload** — every node, attribute and object URL it adds is removed when the plugin is disabled.
 
+## Install
 
-#### 软件架构
-软件架构说明
+```sh
+# Gitee
+dsh plugin --profile <profile> add https://gitee.com/Miaomiaoyyy/dsh-chat-bubbles.git
 
+# npm (once published)
+dsh plugin --profile <profile> add dsh-chat-bubbles
 
-#### 安装教程
+# a local checkout
+dsh plugin --profile <profile> add link:/path/to/dsh-chat-bubbles
+```
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+Replace `<profile>` with the profile you launch (`desktop` for the Desktop app, `web` for `dsh web`), then restart the app: client plugins are composed at boot.
 
-#### 使用说明
+Optional companion: install `dsh-chat-avatar` first if you want the avatar picture, size and shape controls. Without it this plugin decorates the bubble with a tail only.
 
-1.  xxxx
-2.  xxxx
-3.  xxxx
+## How it works
 
-#### 参与贡献
+DSH has no slot for per-message chrome, and the chat subtree uses hashed CSS-module class names. The plugin therefore:
 
-1.  Fork 本仓库
-2.  新建 Feat_xxx 分支
-3.  提交代码
-4.  新建 Pull Request
+1. picks the **last** `[data-message-bubble]` inside each `[data-chat-flow-kind="user" | "steering"]` row (an attachment bubble can precede the text bubble);
+2. puts its own `<img class="dsh-cb-avatar">` **inside that bubble**, absolutely positioned to its right, so the avatar and the tail share one coordinate system;
+3. draws the tail with `clip-path` on `::after`, its center calculated from the same first-line center, its color inherited from the bubble (`background: inherit`) so it follows the theme;
+4. hides the avatar plugin's `.dsh-av-useravatar` with CSS — its configuration and storage are never touched.
 
+## Tuning
 
-#### 特技
+All knobs live at the top of `client.js`:
 
-1.  使用 Readme\_XXX.md 来支持不同的语言，例如 Readme\_en.md, Readme\_zh.md
-2.  Gitee 官方博客 [blog.gitee.com](https://blog.gitee.com)
-3.  你可以 [https://gitee.com/explore](https://gitee.com/explore) 这个地址来了解 Gitee 上的优秀开源项目
-4.  [GVP](https://gitee.com/gvp) 全称是 Gitee 最有价值开源项目，是综合评定出的优秀开源项目
-5.  Gitee 官方提供的使用手册 [https://gitee.com/help](https://gitee.com/help)
-6.  Gitee 封面人物是一档用来展示 Gitee 会员风采的栏目 [https://gitee.com/gitee-stars/](https://gitee.com/gitee-stars/)
+| Variable | Default | Meaning |
+|---|---|---|
+| `--dsh-bubble-pad-top` | `10px` | The bubble's own `padding-top`; change it only if DSH changes the bubble's padding |
+| `--dsh-avatar-size` | `32px` | Fallback size; the avatar plugin's setting overrides it at runtime |
+| `--dsh-tail-w` | `10px` | How far the tail sticks out |
+| `--dsh-tail-h` | `14px` | Tail height |
+| `--dsh-tail-overlap` | `4px` | How deep the tail's base sinks into the bubble; raise it if a seam appears |
+| `--dsh-tail-bias` | `0px` | Visual compensation; `0` is strict geometric centering |
+
+## Requirements
+
+- DeepSeek Harness with the Web client (`dsh` 0.2.x);
+- A browser engine with `lh` units and `clip-path` (any current Chromium/Electron).
+
+## Known limitations
+
+- The decoration depends on `data-message-bubble` and `data-chat-flow-kind`, which are **not published contracts**; a DSH update that renames them makes the tail and avatar disappear silently until the selector is updated.
+- The first-line center is calculated from the bubble's documented padding and line height. If DSH changes those, adjust `--dsh-bubble-pad-top`.
+- A very large avatar (`> 80px`) in a short bubble is clamped so the tail stays inside the bubble, which can look slightly off-center.
+- No per-message identity: there is exactly one user picture at a time.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

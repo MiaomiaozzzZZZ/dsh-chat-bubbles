@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-label="Chat bubble with a tail and a round avatar">
+  <defs>
+    <linearGradient id="bubble" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3d4450"/>
+      <stop offset="1" stop-color="#20242c"/>
+    </linearGradient>
+    <linearGradient id="avatar" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#57d3b4"/>
+      <stop offset="1" stop-color="#2f8fd8"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#bubble)"/>
+  <rect x="44" y="78" width="128" height="76" rx="26" fill="#f4f6f8"/>
+  <path d="M170 108 L198 118 L170 128 Z" fill="#f4f6f8"/>
+  <circle cx="196" cy="140" r="27" fill="url(#avatar)" stroke="#f4f6f8" stroke-width="6"/>
+  <rect x="64" y="98" width="76" height="9" rx="4.5" fill="#9aa4b2"/>
+  <rect x="64" y="118" width="52" height="9" rx="4.5" fill="#c3cad4"/>
+</svg>

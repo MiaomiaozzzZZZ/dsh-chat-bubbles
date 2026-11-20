@@ -1,0 +1,47 @@
+{
+  "name": "dsh-chat-bubbles",
+  "version": "0.1.0",
+  "description": "Speech-bubble tail and a right-side avatar for DSH user messages, vertically centered on the bubble's first text line.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Miaomiao",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "avatar",
+    "bubble",
+    "chat-ui",
+    "wechat"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "icon": "./icon.svg",
+  "repository": {
+    "type": "git",
+    "url": "git+https://gitee.com/Miaomiaoyyy/dsh-chat-bubbles.git"
+  },
+  "homepage": "https://gitee.com/Miaomiaoyyy/dsh-chat-bubbles",
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": []
+    }
+  }
+}
