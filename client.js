@@ -27,9 +27,10 @@ const CSS = String.raw`
   --dsh-line-center: calc(var(--dsh-bubble-pad-top) + 0.5lh);
 }
 
-/* ── 隐藏头像插件放在行里的旧头像 ─────────────────────── */
+/* ── 隐藏头像插件放在行里的旧头像（两侧都接管） ─────────── */
 [data-chat-flow-kind="user"] > .dsh-av-useravatar,
-[data-chat-flow-kind="steering"] > .dsh-av-useravatar {
+[data-chat-flow-kind="steering"] > .dsh-av-useravatar,
+[data-chat-flow-kind="assistant-step"] > .dsh-av-aiavatar {
   display: none !important;
 }
 
@@ -59,6 +60,27 @@ const CSS = String.raw`
   border-radius: 25%;
 }
 
+/* ── AI 头像：每轮第一条正文行的左侧，纵向对准该行中线 ──── */
+[data-chat-flow-kind="assistant-step"] {
+  position: relative;
+}
+[data-chat-flow-kind="assistant-step"] .dsh-cb-ai {
+  position: absolute;
+  left: calc(0px - var(--dsh-avatar-size) - 8px);
+  /* 助手行没有内边距，第一行中线就是半个行高 */
+  top: calc(0.5lh - var(--dsh-avatar-size) / 2);
+  width: var(--dsh-avatar-size);
+  height: var(--dsh-avatar-size);
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  z-index: 1;
+}
+[data-chat-flow-kind="assistant-step"] .dsh-cb-ai[data-shape="square"] {
+  border-radius: 25%;
+}
+
 /* ── 同色小角：和头像共用坐标系，永远对准圆心 ─────────── */
 [data-dsh-tail]::after {
   content: "";
@@ -79,80 +101,83 @@ const CSS = String.raw`
 }
 `
 
-const ROW_SELECTOR = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]'
+const USER_ROW_SELECTOR = '[data-chat-flow-kind="user"], [data-chat-flow-kind="steering"]'
+const AI_ROW_SELECTOR = '[data-chat-flow-kind="assistant-step"]'
 const BUBBLE_SELECTOR = '[data-message-bubble]'
 const AVATAR_CLASS = 'dsh-cb-avatar'
+const USER_AVATAR_CLASS = 'dsh-cb-user'
+const AI_AVATAR_CLASS = 'dsh-cb-ai'
 const TAIL_MARK = 'data-dsh-tail'
 const SIZE_PROP = '--dsh-avatar-size'
 
 const SETTINGS_URL = '/dsh-chat-avatar/settings'
-const AVATAR_URL = '/dsh-chat-avatar/avatar?kind=user'
+const avatarUrl = kind => '/dsh-chat-avatar/avatar?kind=' + kind
 
-/** 当前头像状态（从头像插件的设置里镜像过来）。 */
-const state = { ready: false, visible: false, size: 32, shape: 'circle', url: null }
-let objectUrl = null
+/** 一侧头像的运行时状态（从头像插件的设置里镜像过来）。 */
+const emptySide = () => ({ visible: false, size: 32, shape: 'circle', url: null })
+const state = { ready: false, user: emptySide(), ai: emptySide() }
+const blobUrls = { user: null, ai: null }
 
-/** 取头像插件的设置与图片；换头像后重新调用即可立即生效。 */
+/** 拉一次头像插件的设置与两侧图片；换头像后重新调用即可立即生效。 */
 async function refresh() {
   try {
     const settingsRes = await fetch(SETTINGS_URL, { cache: 'no-store' })
     const payload = await settingsRes.json()
-    const user = payload && payload.settings && payload.settings.user ? payload.settings.user : {}
-    const available = payload && payload.available ? payload.available.user === true : false
+    const settings = (payload && payload.settings) || {}
+    const available = (payload && payload.available) || {}
 
-    const size = Math.min(128, Math.max(16, Math.round(Number(user.avatarSize) || 32)))
-    const shape = user.shape === 'square' ? 'square' : 'circle'
-    const wanted = user.showAvatar !== false && available
+    for (const kind of ['user', 'ai']) {
+      const side = state[kind]
+      const raw = settings[kind] || {}
+      side.size = Math.min(128, Math.max(16, Math.round(Number(raw.avatarSize) || 32)))
+      side.shape = raw.shape === 'square' ? 'square' : 'circle'
 
-    if (wanted) {
-      const imageRes = await fetch(AVATAR_URL, { cache: 'no-store' })
-      if (imageRes.ok) {
-        const blob = await imageRes.blob()
-        if (objectUrl !== null) URL.revokeObjectURL(objectUrl)
-        objectUrl = URL.createObjectURL(blob)
-        state.url = objectUrl
-        state.visible = true
-      } else {
-        state.visible = false
+      const wanted = raw.showAvatar !== false && available[kind] === true
+      if (!wanted) {
+        side.visible = false
+        continue
       }
-    } else {
-      state.visible = false
+      const imageRes = await fetch(avatarUrl(kind), { cache: 'no-store' })
+      if (!imageRes.ok) {
+        side.visible = false
+        continue
+      }
+      const blob = await imageRes.blob()
+      if (blobUrls[kind] !== null) URL.revokeObjectURL(blobUrls[kind])
+      blobUrls[kind] = URL.createObjectURL(blob)
+      side.url = blobUrls[kind]
+      side.visible = true
     }
-
-    state.size = size
-    state.shape = shape
     state.ready = true
   } catch {
-    state.visible = false
     state.ready = true
   }
   alignRows()
 }
 
-/** 给一个气泡装上（或更新）我们的头像节点。 */
-function ensureAvatar(bubble) {
-  const existing = bubble.querySelector(':scope > .' + AVATAR_CLASS)
-  if (!state.visible || state.url === null) {
+/** 把一侧头像装到容器里（或按当前状态移除）。 */
+function ensureAvatar(host, side, className, alt) {
+  const existing = host.querySelector(':scope > .' + className)
+  if (!side.visible || side.url === null) {
     if (existing !== null) existing.remove()
     return
   }
   let img = existing
   if (img === null) {
     img = document.createElement('img')
-    img.className = AVATAR_CLASS
-    img.alt = '我的头像'
+    img.className = AVATAR_CLASS + ' ' + className
+    img.alt = alt
     img.draggable = false
-    bubble.appendChild(img)
+    host.appendChild(img)
   }
-  if (img.getAttribute('src') !== state.url) img.setAttribute('src', state.url)
-  img.setAttribute('data-shape', state.shape)
-  bubble.style.setProperty(SIZE_PROP, state.size + 'px')
+  if (img.getAttribute('src') !== side.url) img.setAttribute('src', side.url)
+  img.setAttribute('data-shape', side.shape)
+  host.style.setProperty(SIZE_PROP, side.size + 'px')
 }
 
-/** 每条用户消息：角挂到正文气泡（最后一个），并把头像放进去。 */
-function alignRows() {
-  if (!state.ready) return
-  for (const row of document.querySelectorAll(ROW_SELECTOR)) {
+/** 用户消息：角与头像都挂到正文气泡（行内最后一个）。 */
+function alignUserRows() {
+  for (const row of document.querySelectorAll(USER_ROW_SELECTOR)) {
     const bubbles = row.querySelectorAll(BUBBLE_SELECTOR)
     if (bubbles.length === 0) continue
     const bubble = bubbles[bubbles.length - 1]
@@ -161,8 +186,43 @@ function alignRows() {
       if (other !== bubble && other.hasAttribute(TAIL_MARK)) other.removeAttribute(TAIL_MARK)
     }
     if (!bubble.hasAttribute(TAIL_MARK)) bubble.setAttribute(TAIL_MARK, '')
-    ensureAvatar(bubble)
+    ensureAvatar(bubble, state.user, USER_AVATAR_CLASS, '我的头像')
   }
+}
+
+/** AI 回复：每轮只在「第一条有正文的行」左侧放一个头像。 */
+function alignAiTurns() {
+  const byTurn = new Map()
+  for (const row of document.querySelectorAll(AI_ROW_SELECTOR)) {
+    if (row.hasAttribute('data-turn-process-hidden')) continue
+    if (row.getAttribute('data-chat-group-part') === 'reasoning') continue
+    const turn = row.getAttribute('data-chat-turn')
+    if (turn === null) continue
+    if (!byTurn.has(turn)) byTurn.set(turn, [])
+    byTurn.get(turn).push(row)
+  }
+
+  const wanted = new Set()
+  for (const rows of byTurn.values()) {
+    const first = rows.find(row => (row.innerText || '').trim() !== '')
+    if (first !== undefined) wanted.add(first)
+  }
+
+  for (const img of document.querySelectorAll('.' + AI_AVATAR_CLASS)) {
+    const row = img.parentElement
+    if (row === null || !wanted.has(row)) {
+      img.remove()
+      if (row !== null) row.style.removeProperty(SIZE_PROP)
+    }
+  }
+  for (const row of wanted) ensureAvatar(row, state.ai, AI_AVATAR_CLASS, 'AI 头像')
+}
+
+/** 两侧一起对齐。 */
+function alignRows() {
+  if (!state.ready) return
+  alignUserRows()
+  alignAiTurns()
 }
 
 window.__ModuleLoader__.load({
@@ -217,13 +277,14 @@ window.__ModuleLoader__.load({
               bubble.removeAttribute(TAIL_MARK)
               bubble.style.removeProperty(SIZE_PROP)
             }
-            if (objectUrl !== null) {
-              URL.revokeObjectURL(objectUrl)
-              objectUrl = null
+            for (const kind of ['user', 'ai']) {
+              if (blobUrls[kind] !== null) {
+                URL.revokeObjectURL(blobUrls[kind])
+                blobUrls[kind] = null
+              }
+              Object.assign(state[kind], emptySide())
             }
             state.ready = false
-            state.visible = false
-            state.url = null
           }
         })
       },

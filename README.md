@@ -4,11 +4,12 @@ Chat avatars and speech-bubble tails for [DeepSeek Harness](https://github.com/d
 
 [中文说明](docs/README.zh.md)
 
-- **First-line alignment** — the avatar is vertically centered on the bubble's *first text line* (`padding-top + 0.5lh`), so one-line, multi-line and image messages all line up;
+- **Both sides** — your messages get a tail plus a right-side avatar; each AI reply gets one avatar at the **left of its first text line**, so it marks where the answer starts instead of drifting into a later paragraph;
+- **First-line alignment** — every avatar is vertically centered on its bubble/row's *first text line* (`padding-top + 0.5lh`), so one-line, multi-line and image messages all line up;
 - **Tail is computed, not measured** — the tail and the avatar share that center line, so they never drift apart;
-- **Companion-aware** — when [`dsh-chat-avatar`](https://github.com/Rabbit-bot-No-002/dsh-chat-avatar) is installed, its picture, size and circle/square shape are reused, and its old in-row avatar is hidden;
+- **Companion-aware** — when [`dsh-chat-avatar`](https://github.com/Rabbit-bot-No-002/dsh-chat-avatar) is installed, its pictures, sizes and circle/square shapes are reused for both sides, and its old in-row avatars are hidden;
 - **Tail only when alone** — without an avatar plugin it still draws a clean tail, no empty frames;
-- **AI replies untouched** — only your own messages (and steering messages) are decorated;
+- **AI replies stay bubble-less** — they keep their normal layout; only the avatar is added at the start of each reply;
 - **Instant picture refresh** — the picture is fetched with `no-store` and shown through a `blob:` URL, so a new avatar appears as soon as you come back to the window;
 - **Clean unload** — every node, attribute and object URL it adds is removed when the plugin is disabled.
 
@@ -35,8 +36,9 @@ DSH has no slot for per-message chrome, and the chat subtree uses hashed CSS-mod
 
 1. picks the **last** `[data-message-bubble]` inside each `[data-chat-flow-kind="user" | "steering"]` row (an attachment bubble can precede the text bubble);
 2. puts its own `<img class="dsh-cb-avatar">` **inside that bubble**, absolutely positioned to its right, so the avatar and the tail share one coordinate system;
-3. draws the tail with `clip-path` on `::after`, its center calculated from the same first-line center, its color inherited from the bubble (`background: inherit`) so it follows the theme;
-4. hides the avatar plugin's `.dsh-av-useravatar` with CSS — its configuration and storage are never touched.
+3. for AI turns, picks the **first** `assistant-step` row with text in each `data-chat-turn` and puts one avatar at its left, centered on that row's first line;
+4. draws the tail with `clip-path` on `::after`, its center calculated from the same first-line center, its color inherited from the bubble (`background: inherit`) so it follows the theme;
+5. hides the avatar plugin's `.dsh-av-useravatar` / `.dsh-av-aiavatar` with CSS — its configuration and storage are never touched.
 
 ## Tuning
 

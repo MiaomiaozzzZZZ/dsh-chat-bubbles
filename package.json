@@ -1,6 +1,6 @@
 {
   "name": "dsh-chat-bubbles",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Speech-bubble tail and a right-side avatar for DSH user messages, vertically centered on the bubble's first text line.",
   "type": "module",
   "license": "MIT",

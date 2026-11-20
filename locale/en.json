@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Chat bubbles",
-    "description": "Adds a speech-bubble tail and a right-side avatar to your own messages. The avatar is vertically centered on the bubble's first text line, so single-line, multi-line and image messages all line up. When dsh-chat-avatar is installed, its picture, size and circle/square shape are reused and its old in-row avatar is hidden; without it, the plugin only draws the tail. AI replies keep their normal layout. Turning the plugin off restores the original chat look.",
+    "description": "Adds a speech-bubble tail and a right-side avatar to your own messages, and one avatar at the left of each AI reply's first text line. Every avatar is vertically centered on its first text line, so single-line, multi-line and image messages line up. When dsh-chat-avatar is installed, its pictures, sizes and circle/square shapes are reused for both sides and its old in-row avatars are hidden; without it the plugin only draws the tail. AI replies keep their normal layout. Turning the plugin off restores the original chat look.",
     "detail": "docs/DETAIL.md"
   }
 }
