@@ -27,6 +27,21 @@ const CSS = String.raw`
   --dsh-line-center: calc(var(--dsh-bubble-pad-top) + 0.5lh);
 }
 
+/* ── 给会话列留出内边距，让两侧头像落在列边界内 ────────── */
+/* 选中「直接包含聊天流槽」的那个列元素；找不到时这段不生效，
+   头像保持在列外（不会报错，也不会破坏布局）。 */
+:has(> [data-slot="conversation.chat.flow"]) {
+  --dsh-gutter: 44px;  /* 头像 32 + 间距 12 */
+  max-width: calc(var(--dsh-chat-content-width, 748px) + var(--dsh-gutter) * 2);
+  padding-inline: var(--dsh-gutter);
+  box-sizing: border-box;
+}
+@media (max-width: 900px) {
+  :has(> [data-slot="conversation.chat.flow"]) {
+    --dsh-gutter: 24px;
+  }
+}
+
 /* ── 隐藏头像插件放在行里的旧头像（两侧都接管） ─────────── */
 [data-chat-flow-kind="user"] > .dsh-av-useravatar,
 [data-chat-flow-kind="steering"] > .dsh-av-useravatar,

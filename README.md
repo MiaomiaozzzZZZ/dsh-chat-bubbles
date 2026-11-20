@@ -4,6 +4,7 @@ Chat avatars and speech-bubble tails for [DeepSeek Harness](https://github.com/d
 
 [中文说明](docs/README.zh.md)
 
+- **Inside the column** — the conversation column reserves a gutter on each side (44px, 24px on narrow screens) and grows by the same amount, so both avatars sit inside the column edge while the text keeps its width;
 - **Both sides** — your messages get a tail plus a right-side avatar; each AI reply gets one avatar at the **left of its first text line**, so it marks where the answer starts instead of drifting into a later paragraph;
 - **First-line alignment** — every avatar is vertically centered on its bubble/row's *first text line* (`padding-top + 0.5lh`), so one-line, multi-line and image messages all line up;
 - **Tail is computed, not measured** — the tail and the avatar share that center line, so they never drift apart;
